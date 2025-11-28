@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creador de Códigos de Barras - ISBN/ISSN</title>
+    <!-- JsBarcode: Generación de barras -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <!-- Pako & UPNG: Para exportar PNG indexado (Bitmap real) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/upng-js/2.1.0/UPNG.min.js"></script>
+    
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 14px;
+            font-size: 1em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f9f9f9;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.35em;
+            color: #333;
+            font-family: Arial, sans-serif;
+        }
+
+        .calculator {
+            width: 500px;
+            margin: 0 auto;
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 3.5px;
+            background-color: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+            font-size: 0.9em;
+            font-family: Arial, sans-serif;
+        }
+
+        select,
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-family: Arial, sans-serif;
+        }
+
+        /* Checkbox estilo fila */
+        .checkbox-row {
+            display: none; /* Oculto por defecto */
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border: 1px solid #eee;
+            border-radius: 4px;
+        }
+        .checkbox-row input {
+            width: auto;
+            margin: 0;
+        }
+        .checkbox-row label {
+            margin: 0;
+            font-weight: normal;
+            color: #333;
+            cursor: pointer;
+        }
+
+        /* Contenedor condicional para el input del add-on */
+        #addon-inputs {
+            display: none;
+            margin-left: 25px;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.2s;
+            margin-bottom: 10px;
+            font-family: Arial, sans-serif;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button.secondary {
+            background-color: #6c757d;
+        }
+        button.secondary:hover {
+            background-color: #545b62;
+        }
+
+        /* Área de previsualización */
+        #preview-container {
+            margin-top: 20px;
+            text-align: center;
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed #ccc;
+            background-color: #fff;
+            padding: 20px;
+            position: relative;
+            overflow: auto; 
+        }
+
+        /* Estilo del SVG Final */
+        #main-svg {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            shape-rendering: crispEdges;
+        }
+
+        .logo-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            max-width: 480px;
+            height: auto;
+        }
+
+        .download-group {
+            display: none;
+            margin-top: 15px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        
+        .download-group h3 {
+            font-size: 0.9em;
+            margin-top: 0;
+            color: #666;
+            text-align: center;
+            font-family: Arial, sans-serif;
+        }
+
+        #advertencia {
+            color: red;
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 0.9em;
+            font-family: Arial, sans-serif;
+        }
+        
+        .helper-text {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: -10px;
+            margin-bottom: 10px;
+            display: block;
+            font-family: Arial, sans-serif;
+        }
+
+        /* Oculto, usado para generar el código base */
+        .hidden-temp {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="logo-container">
+        <a href="https://ruimanju.github.io/OOOTT_Acceso_Apps/">
+            <img src="img/logo.png" alt="BOE - OO TT" class="logo">
+        </a>
+    </div>
+
+    <h1>Generador de códigos de barras</h1>
+
+    <div class="calculator">
+        <label for="tipo_codigo">Tipo de publicación:</label>
+        <select id="tipo_codigo">
+            <option value="ISBN">ISBN (Libros)</option>
+            <option value="ISSN">ISSN (Publicaciones periódicas)</option>
+        </select>
+
+        <!-- INPUT PRINCIPAL -->
+        <label for="input_codigo" id="label_input_codigo">Número ISBN (13 dígitos):</label>
+        <input type="text" id="input_codigo" placeholder="Ej: 9788434026136" maxlength="13">
+        
+        <!-- TEXTO SUPERIOR (EDITABLE) -->
+        <label for="input_texto_superior">Texto Superior (Editable):</label>
+        <input type="text" id="input_texto_superior" placeholder="ISBN 978-84-..." value="ISBN ">
+        <span class="helper-text">Se genera automáticamente, pero puedes corregirlo aquí.</span>
+
+        <!-- SECCIÓN ADD-ON (SOLO VISIBLE PARA ISSN) -->
+        <div class="checkbox-row" id="addon-wrapper">
+            <div>
+                <input type="checkbox" id="check_addon">
+                <label for="check_addon">Añadir número o fascículo</label>
+            </div>
+            <div id="addon-inputs">
+                <input type="text" id="input_addon" placeholder="Nº (Ej: 223)" maxlength="5" style="width: 150px; margin-bottom:0;">
+            </div>
+        </div>
+
+        <button onclick="generarCodigo()">Generar Previsualización</button>
+
+        <div id="advertencia"></div>
+
+        <!-- Área visible -->
+        <div id="preview-container">
+            <span style="color:#aaa; font-style:italic;" id="placeholder-text">El código aparecerá aquí</span>
+            
+            <!-- SVG Principal -->
+            <svg id="main-svg" width="0" height="0" xmlns="http://www.w3.org/2000/svg" style="display:none;">
+                <!-- Fondo blanco -->
+                <rect id="bg-rect" width="100%" height="100%" fill="#FFFFFF"></rect>
+                
+                <!-- Texto superior -->
+                <text id="top-text" font-family="Arial" font-weight="normal" font-size="16" fill="#000000" text-anchor="start"></text>
+                
+                <!-- Grupos para los códigos -->
+                <g id="barcode-group"></g>
+                <g id="addon-group"></g>
+            </svg>
+        </div>
+
+        <!-- Elementos temporales ocultos para generación -->
+        <svg id="barcode-temp" class="hidden-temp"></svg>
+        <svg id="addon-temp" class="hidden-temp"></svg>
+
+        <!-- Botones de descarga -->
+        <div class="download-group" id="download-group">
+            <h3>Descargar Archivos</h3>
+            <button onclick="descargarPNG()">Guardar PNG (indexado B/N)</button>
+            <button class="secondary" onclick="descargarSVG()">Guardar SVG (vectorial)</button>
+        </div>
+    </div>
+
+<script>
+    // ELEMENTOS DOM
+    const selectTipo = document.getElementById('tipo_codigo');
+    const inputCodigo = document.getElementById('input_codigo');
+    const labelInputCodigo = document.getElementById('label_input_codigo');
+    const inputTextoSup = document.getElementById('input_texto_superior');
+    
+    // Add-on
+    const addonWrapper = document.getElementById('addon-wrapper');
+    const checkAddon = document.getElementById('check_addon');
+    const addonInputs = document.getElementById('addon-inputs');
+    const inputAddon = document.getElementById('input_addon');
+    
+    // SVG
+    const mainSvg = document.getElementById('main-svg');
+    const topTextSvg = document.getElementById('top-text');
+    const barcodeGroup = document.getElementById('barcode-group');
+    const addonGroup = document.getElementById('addon-group');
+    
+    // Otros
+    const advertenciaDiv = document.getElementById('advertencia');
+    const downloadGroup = document.getElementById('download-group');
+    const placeholderText = document.getElementById('placeholder-text');
+
+    // Variables de estado
+    let codigoBarrasFinal = ""; 
+    let addonValidoActual = "";
+
+    // --- 1. LÓGICA DE INTERFAZ ---
+
+    function actualizarInterfaz() {
+        const tipo = selectTipo.value;
+        
+        if (tipo === 'ISBN') {
+            labelInputCodigo.textContent = "Número ISBN (13 dígitos sin guiones):";
+            inputCodigo.placeholder = "Ej: 9788434026136";
+            inputCodigo.maxLength = 13;
+            
+            // Ocultar Add-on
+            addonWrapper.style.display = 'none';
+            checkAddon.checked = false;
+            
+            // Reset texto sup
+            if (!inputTextoSup.value || inputTextoSup.value.startsWith('ISSN')) {
+                inputTextoSup.value = "ISBN ";
+            }
+
+        } else {
+            labelInputCodigo.textContent = "Número ISSN (8 dígitos) con guion (ej: 0034-7639):";
+            inputCodigo.placeholder = "Ej: 00347639";
+            inputCodigo.maxLength = 9; 
+            
+            // Mostrar Add-on
+            addonWrapper.style.display = 'flex';
+            
+            // Reset texto sup
+            if (!inputTextoSup.value || inputTextoSup.value.startsWith('ISBN')) {
+                inputTextoSup.value = "ISSN ";
+            }
+        }
+    }
+
+    selectTipo.addEventListener('change', actualizarInterfaz);
+    
+    checkAddon.addEventListener('change', () => {
+        addonInputs.style.display = checkAddon.checked ? 'block' : 'none';
+    });
+
+    // Formateo automático de texto superior
+    inputCodigo.addEventListener('input', function() {
+        let val = inputCodigo.value.replace(/[-\s]/g, '').toUpperCase();
+        const tipo = selectTipo.value;
+        let formattedText = "";
+
+        if (tipo === 'ISBN') {
+            if (val.length >= 12 && val.startsWith('978')) {
+                let p1 = val.substring(0,3);
+                let p2 = val.substring(3,5);
+                let p3 = val.substring(5,8);
+                let p4 = val.substring(8,12);
+                let p5 = val.substring(12);
+                formattedText = p1;
+                if(p2) formattedText += '-' + p2;
+                if(p3) formattedText += '-' + p3;
+                if(p4) formattedText += '-' + p4;
+                if(p5) formattedText += '-' + p5;
+            } else if (val.length === 13) {
+                formattedText = `${val.substring(0,3)}-${val.substring(3)}`;
+            } else {
+                formattedText = val;
+            }
+            if(inputTextoSup.value.startsWith('ISBN')) {
+                inputTextoSup.value = "ISBN " + formattedText;
+            }
+        } else {
+            // ISSN: XXXX-XXXX
+            if (val.length >= 4) {
+                formattedText = val.substring(0,4) + '-' + val.substring(4);
+            } else {
+                formattedText = val;
+            }
+            if(inputTextoSup.value.startsWith('ISSN')) {
+                inputTextoSup.value = "ISSN " + formattedText;
+            }
+        }
+    });
+
+    inputCodigo.addEventListener('keypress', function(event) {
+        if (event.key === 'Enter') generarCodigo();
+    });
+
+    actualizarInterfaz();
+
+
+    // --- 2. LÓGICA DE CÁLCULO ---
+    function calcularDigitoControlEAN13(cadena12) {
+        let suma = 0;
+        for (let i = 0; i < 12; i++) {
+            let num = parseInt(cadena12[i]);
+            // Posiciones impares * 1, Pares * 3 (índice 0 es impar)
+            if (i % 2 === 0) {
+                suma += num * 1;
+            } else {
+                suma += num * 3;
+            }
+        }
+        let resto = suma % 10;
+        return (10 - resto) % 10;
+    }
+
+
+    // --- 3. GENERACIÓN ---
+    function generarCodigo() {
+        advertenciaDiv.textContent = "";
+        downloadGroup.style.display = 'none';
+        
+        const tipo = selectTipo.value;
+        const rawInput = inputCodigo.value.replace(/[-\s]/g, '').toUpperCase();
+
+        // --- VALIDACIÓN SEPARADA POR TIPO ---
+        
+        if (tipo === 'ISBN') {
+            if (!/^\d+$/.test(rawInput)) {
+                advertenciaDiv.textContent = "El ISBN solo debe contener números.";
+                return;
+            }
+            if (rawInput.length !== 12 && rawInput.length !== 13) {
+                advertenciaDiv.textContent = "El ISBN debe tener 12 o 13 dígitos.";
+                return;
+            }
+            codigoBarrasFinal = rawInput; // ISBN directo
+        } 
+        else {
+            // Validación ISSN (8 dígitos)
+            if (rawInput.length !== 8) {
+                advertenciaDiv.textContent = "El ISSN debe tener exactamente 8 caracteres (ej: 00347639).";
+                return;
+            }
+            const issn7 = rawInput.substring(0, 7);
+            if (!/^\d+$/.test(issn7)) {
+                advertenciaDiv.textContent = "Los primeros 7 caracteres del ISSN deben ser números.";
+                return;
+            }
+
+            // Conversión: 977 + 7 digitos ISSN + 00 + Control
+            const baseEan = "977" + issn7 + "00"; 
+            const controlEan = calcularDigitoControlEAN13(baseEan);
+            codigoBarrasFinal = baseEan + controlEan;
+        }
+
+        // --- GESTIÓN DEL ADD-ON ---
+        let usarAddon = (tipo === 'ISSN' && checkAddon.checked);
+        if (usarAddon) {
+            let addonRaw = inputAddon.value.replace(/\D/g, '');
+            if (addonRaw.length === 0) {
+                advertenciaDiv.textContent = "Introduce el número del fascículo para el suplemento.";
+                return;
+            }
+            // Rellenar ceros a 5 cifras (Estándar revistas)
+            addonFinal = addonRaw.padStart(5, '0');
+        } else {
+            addonFinal = ""; // Limpiar
+        }
+
+        // --- DIBUJADO SVG ---
+        try {
+            // A. GENERAR PRINCIPAL
+            JsBarcode("#barcode-temp", codigoBarrasFinal, {
+                format: "EAN13",
+                lineColor: "#000000",
+                width: 2.3,
+                height: 100,
+                displayValue: true,
+                fontOptions: "normal",
+                font: "Arial",         
+                fontSize: 22,          
+                textMargin: 0, 
+                marginTop: 0,
+                marginBottom: 5,
+                marginLeft: 10,
+                marginRight: 10,
+                background: "#ffffff"
+            });
+
+            const tempSvg = document.getElementById('barcode-temp');
+            const mainWidth = parseFloat(tempSvg.getAttribute("width"));
+            const mainHeight = parseFloat(tempSvg.getAttribute("height"));
+
+            // B. GENERAR ADD-ON
+            let addonWidth = 0;
+            if (usarAddon) {
+                JsBarcode("#addon-temp", addonFinal, {
+                    format: "EAN5",
+                    lineColor: "#000000",
+                    width: 2.3,
+                    height: 85, 
+                    displayValue: true,
+                    textPosition: "top",
+                    fontOptions: "normal",
+                    font: "Arial",
+                    fontSize: 20, 
+                    textMargin: 4,
+                    marginTop: 5, 
+                    marginBottom: 0,
+                    marginLeft: 15,
+                    marginRight: 0,
+                    background: "#ffffff"
+                });
+                addonWidth = parseFloat(document.getElementById('addon-temp').getAttribute("width"));
+            }
+
+            // C. COMPOSICIÓN FINAL
+            const topTextHeight = 16; 
+            const spacing = 1;
+            const finalWidth = mainWidth + addonWidth;
+            const finalHeight = mainHeight + topTextHeight + spacing;
+            
+            mainSvg.setAttribute("width", finalWidth);
+            mainSvg.setAttribute("height", finalHeight);
+            mainSvg.setAttribute("viewBox", `0 0 ${finalWidth} ${finalHeight}`);
+            
+            // 1. TEXTO SUPERIOR (Ajustes fijos)
+			// Ajuste condicional: Si es ISBN usa 53, si es ISSN usa 85 (o el que quieras)
+			const fixedX = (selectTipo.value === 'ISBN') ? 53 : 85;
+            // const fixedX = 53; 
+            const fixedTextWidth = 190; 
+
+            topTextSvg.textContent = inputTextoSup.value;
+            topTextSvg.setAttribute("x", fixedX); 
+            topTextSvg.setAttribute("y", topTextHeight); 
+            //topTextSvg.setAttribute("textLength", fixedTextWidth); 
+            //topTextSvg.setAttribute("lengthAdjust", "spacing"); 
+            
+            // 2. BARRAS PRINCIPALES
+            barcodeGroup.innerHTML = tempSvg.innerHTML;
+            barcodeGroup.setAttribute("transform", `translate(0, ${topTextHeight + spacing})`);
+
+            // 3. ADD-ON
+            addonGroup.innerHTML = "";
+            if (usarAddon) {
+                const tempAddonSvg = document.getElementById('addon-temp');
+                addonGroup.innerHTML = tempAddonSvg.innerHTML;
+                addonGroup.setAttribute("transform", `translate(${mainWidth - 5}, 5)`);
+            }
+
+            // ÉXITO
+            placeholderText.style.display = 'none';
+            mainSvg.style.display = 'block';
+            downloadGroup.style.display = 'block';
+
+        } catch (e) {
+            advertenciaDiv.textContent = "Error al generar: " + e.message;
+            console.error(e);
+        }
+    }
+
+    // --- DESCARGAS ---
+    async function guardarArchivo(blob, suggestedName, descripcion) {
+        // Intento API moderna
+        if (window.showSaveFilePicker) {
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: suggestedName,
+                    types: [{
+                        description: descripcion,
+                        accept: { [blob.type]: [`.${suggestedName.split('.').pop()}`] },
+                    }],
+                });
+                const writable = await handle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                return; 
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+            }
+        }
+        // Fallback clásico
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = suggestedName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    // --- DESCARGA PNG ---
+    function descargarPNG() {
+        const canvas = document.createElement("canvas");
+        const svgData = new XMLSerializer().serializeToString(mainSvg);
+        const img = new Image();
+        img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+
+        img.onload = function() {
+            const scale = 10; // Alta resolución
+            const w = img.width * scale;
+            const h = img.height * scale;
+            
+            canvas.width = w;
+            canvas.height = h;
+            
+            const ctx = canvas.getContext("2d");
+            // Bitmap puro (sin suavizado)
+            ctx.imageSmoothingEnabled = false; 
+            
+            // Fondo blanco
+            ctx.fillStyle = "#FFFFFF"; 
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Obtener los datos de píxeles
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+
+            // --- UMBRALIZACIÓN MANUAL Y COPIA SEGURA ---
+            // Creamos una copia Uint8Array para asegurar que UPNG reciba un buffer limpio
+            // y no una "vista" de memoria (que causa el error gris).
+            const cleanBuffer = new Uint8Array(data.length);
+
+            for (let i = 0; i < data.length; i += 4) {
+                // Si el rojo no es 255 (blanco), asumimos que es parte del dibujo -> Negro
+                if (data[i] < 200) { 
+                    cleanBuffer[i] = 0;     // R
+                    cleanBuffer[i+1] = 0;   // G
+                    cleanBuffer[i+2] = 0;   // B
+                } else {
+                    cleanBuffer[i] = 255;   // R
+                    cleanBuffer[i+1] = 255; // G
+                    cleanBuffer[i+2] = 255; // B
+                }
+                cleanBuffer[i+3] = 255; // Alpha siempre opaco
+            }
+
+            try {
+                // UPNG: Convertir a PNG Indexado con paleta automática (cnum=0)
+                // Pasamos el buffer limpio.
+                const pngArrayBuffer = UPNG.encode([cleanBuffer.buffer], w, h, 0); 
+                const blob = new Blob([pngArrayBuffer], {type: "image/png"});
+                
+                let suffix = addonFinal ? `-${addonFinal}` : "";
+                let codeName = (selectTipo.value === 'ISSN') ? inputCodigo.value : codigoBarrasFinal;
+                const fileName = `Codigo_${selectTipo.value}_${codeName}${suffix}.png`;
+                
+                guardarArchivo(blob, fileName, 'Imagen PNG Indexado (Bitmap)');
+            } catch(e) {
+                console.warn("Error UPNG", e);
+                // Fallback a RGB estándar si falla el indexado
+                canvas.toBlob(function(blobRGB) {
+                    let suffix = addonFinal ? `-${addonFinal}` : "";
+                    const fileName = `Codigo_${selectTipo.value}_RGB.png`;
+                    guardarArchivo(blobRGB, fileName, 'Imagen PNG RGB');
+                });
+            }
+        };
+    }
+
+    function descargarSVG() {
+        const svgClone = mainSvg.cloneNode(true);
+        svgClone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        const svgData = new XMLSerializer().serializeToString(svgClone);
+        const blob = new Blob([svgData], {type: "image/svg+xml;charset=utf-8"});
+        let suffix = addonFinal ? `-${addonFinal}` : "";
+        let codeName = (selectTipo.value === 'ISSN') ? inputCodigo.value : codigoBarrasFinal;
+        const fileName = `Codigo_${selectTipo.value}_${codeName}${suffix}.svg`;
+        guardarArchivo(blob, fileName, 'Vector SVG');
+    }
+</script>
+</body>
+</html>
